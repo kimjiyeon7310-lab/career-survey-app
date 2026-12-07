@@ -1,0 +1,7 @@
+.env
+.env.*
+*.local
+*.csv
+local_*
+.DS_Store
+Thumbs.db

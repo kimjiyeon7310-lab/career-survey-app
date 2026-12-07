@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>진로체험 희망조사 및 사후 만족도 조사 시스템</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- FontAwesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Pretendard:wght@300;400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Pretendard', sans-serif;
+    }
+    .score-btn.active {
+      background-color: #2563eb;
+      color: white;
+      border-color: #1d4ed8;
+      box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.3);
+    }
+    @media print {
+      body {
+        background-color: white !important;
+        color: black !important;
+      }
+      body * {
+        visibility: hidden;
+      }
+      #printArea, #printArea * {
+        visibility: visible;
+      }
+      #printArea {
+        display: block !important;
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        margin: 0;
+        padding: 20px;
+        background: white !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- 상단 네비게이션 헤더 -->
+  <header class="bg-indigo-700 text-white shadow-lg sticky top-0 z-50">
+    <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap justify-between items-center gap-3">
+      <div class="flex items-center space-x-3 cursor-pointer" onclick="switchTab('pref')">
+        <span class="bg-white text-indigo-700 p-2 rounded-xl shadow-md font-bold text-lg">
+          <i class="fa-solid fa-graduation-cap"></i>
+        </span>
+        <div>
+          <h1 class="text-lg md:text-xl font-bold tracking-tight">진로체험 종합 지원 시스템</h1>
+          <p class="text-xs text-indigo-200">희망조사 · 사후 만족도 · 미참여 추적 · AI 결과보고서</p>
+        </div>
+      </div>
+      <nav class="flex flex-wrap gap-1 md:gap-2">
+        <button id="nav-pref" onclick="switchTab('pref')" class="px-3.5 py-1.5 rounded-lg text-sm font-semibold transition bg-white/20 text-white">
+          <i class="fa-solid fa-clipboard-question mr-1.5"></i>1. 사전 희망조사
+        </button>
+        <button id="nav-satisfaction" onclick="switchTab('satisfaction')" class="px-3.5 py-1.5 rounded-lg text-sm font-semibold transition hover:bg-white/10 text-indigo-100">
+          <i class="fa-solid fa-star-half-stroke mr-1.5"></i>2. 사후 만족도조사
+        </button>
+        <button id="nav-admin" onclick="switchTab('admin')" class="px-3.5 py-1.5 rounded-lg text-sm font-semibold transition hover:bg-white/10 text-indigo-100">
+          <i class="fa-solid fa-chart-pie mr-1.5"></i>3. 결과 & AI 보고서
+        </button>
+        <button id="nav-manage" onclick="switchTab('manage')" class="px-3.5 py-1.5 rounded-lg text-sm font-semibold transition hover:bg-white/10 text-indigo-100">
+          <i class="fa-solid fa-gear mr-1.5"></i>설정 및 명렬표
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- 메인 컨텐츠 영역 -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-8">
+
+    <!-- ========================================== -->
+    <!-- 탭 1: 사전 희망조사 (학생용) -->
+    <!-- ========================================== -->
+    <section id="tab-pref" class="space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 md:p-8">
+        <div class="border-b border-slate-200 pb-4 mb-6">
+          <span class="inline-block px-3 py-1 bg-indigo-50 text-indigo-600 rounded-full text-xs font-bold mb-2">Step 1</span>
+          <h2 class="text-2xl font-bold text-slate-800">진로체험 희망조사</h2>
+          <p class="text-sm text-slate-500 mt-1">학번과 이름을 입력하고 참여를 희망하는 진로체험 프로그램을 선택해주세요.</p>
+        </div>
+
+        <form id="prefForm" onsubmit="submitPreference(event)" class="space-y-6">
+          <!-- 학생 정보 입력 -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-semibold text-slate-700 mb-1">학번 (예: 10101 또는 20315) <span class="text-red-500">*</span></label>
+              <div class="relative">
+                <i class="fa-solid fa-id-card absolute left-3.5 top-3.5 text-slate-400"></i>
+                <input type="text" id="prefStudentId" required placeholder="학번 입력" class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none transition">
+              </div>
+            </div>
+            <div>
+              <label class="block text-sm font-semibold text-slate-700 mb-1">이름 <span class="text-red-500">*</span></label>
+              <div class="relative">
+                <i class="fa-solid fa-user absolute left-3.5 top-3.5 text-slate-400"></i>
+                <input type="text" id="prefStudentName" required placeholder="이름 입력" class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none transition">
+              </div>
+            </div>
+          </div>
+
+          <!-- 진로체험 프로그램 선택 -->
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-2">희망 진로체험 프로그램 선택 <span class="text-red-500">*</span></label>
+            <div id="prefProgramsList" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <!-- JS로 동적 렌더링 -->
+            </div>
+          </div>
+
+          <!-- 기타 의견 -->
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1">체험 희망 이유 또는 기대하는 점 (선택)</label>
+            <textarea id="prefReason" rows="2" placeholder="자유롭게 적어주세요." class="w-full p-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none transition"></textarea>
+          </div>
+
+          <div class="pt-2">
+            <button type="submit" class="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-md transition flex justify-center items-center gap-2">
+              <i class="fa-solid fa-paper-plane"></i> 희망조사 제출하기
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 탭 2: 사후 만족도 조사 (학생용) -->
+    <!-- ========================================== -->
+    <section id="tab-satisfaction" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 md:p-8">
+        <div class="border-b border-slate-200 pb-4 mb-6">
+          <span class="inline-block px-3 py-1 bg-emerald-50 text-emerald-600 rounded-full text-xs font-bold mb-2">Step 2</span>
+          <h2 class="text-2xl font-bold text-slate-800">진로체험 사후 만족도 조사</h2>
+          <p class="text-sm text-slate-500 mt-1">체험 프로그램에 참여해주셔서 감사합니다. 소중한 의견을 5점 척도로 평가해주세요.</p>
+        </div>
+
+        <form id="satForm" onsubmit="submitSatisfaction(event)" class="space-y-6">
+          <!-- 학생 본인 인증 -->
+          <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">학번 <span class="text-red-500">*</span></label>
+              <input type="text" id="satStudentId" required placeholder="학번 입력" onblur="autoFillStudentInfo()" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:outline-none text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">이름 <span class="text-red-500">*</span></label>
+              <input type="text" id="satStudentName" required placeholder="이름 입력" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:outline-none text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">참여한 프로그램 <span class="text-red-500">*</span></label>
+              <select id="satProgram" required class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:outline-none text-sm bg-white">
+                <!-- JS로 동적 렌더링 -->
+              </select>
+            </div>
+          </div>
+
+          <!-- 5점 척도 5문항 렌더링 영역 -->
+          <div class="space-y-5">
+            <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+              <i class="fa-solid fa-list-check text-emerald-600"></i> 만족도 평가 문항 (1: 매우 불만족 ~ 5: 매우 만족)
+            </h3>
+            <div id="surveyQuestionsContainer" class="space-y-4">
+              <!-- JS로 5문항 생성 -->
+            </div>
+          </div>
+
+          <!-- 서술형 문항 -->
+          <div class="pt-2">
+            <label class="block text-sm font-semibold text-slate-700 mb-1">체험 중 가장 좋았던 점이나 건의사항이 있다면 적어주세요. (선택)</label>
+            <textarea id="satFeedback" rows="3" placeholder="자유롭게 작성해주세요." class="w-full p-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:outline-none transition"></textarea>
+          </div>
+
+          <div class="pt-2">
+            <button type="submit" class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-md transition flex justify-center items-center gap-2">
+              <i class="fa-solid fa-check"></i> 만족도 조사 제출하기
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 탭 3: 결과 통계 & AI 결과보고서 (교사용) -->
+    <!-- ========================================== -->
+    <section id="tab-admin" class="hidden space-y-6">
+      
+      <!-- 상단 현황 카드 -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">전체 명렬표 학생</div>
+          <div class="text-2xl font-extrabold text-slate-800 mt-1" id="statTotalStudents">0명</div>
+          <div class="text-xs text-indigo-600 mt-1"><i class="fa-solid fa-users"></i> 등록된 명단 기준</div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">만족도 조사 참여</div>
+          <div class="text-2xl font-extrabold text-emerald-600 mt-1" id="statCompletedStudents">0명</div>
+          <div class="text-xs text-emerald-600 mt-1" id="statResponseRate">응답률: 0%</div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-red-200 bg-red-50/30 shadow-sm">
+          <div class="text-xs font-semibold text-red-600">미참여 (미응답) 학생</div>
+          <div class="text-2xl font-extrabold text-red-600 mt-1" id="statMissingStudents">0명</div>
+          <div class="text-xs text-red-500 mt-1"><i class="fa-solid fa-triangle-exclamation"></i> 독려 필요 대상</div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">전체 종합 평점</div>
+          <div class="text-2xl font-extrabold text-indigo-600 mt-1" id="statAverageScore">0.0 / 5.0</div>
+          <div class="text-xs text-slate-500 mt-1">5개 문항 전체 평균</div>
+        </div>
+      </div>
+
+      <!-- 미참여 학생 명단 알림 박스 -->
+      <div class="bg-white rounded-2xl border border-red-200 shadow-sm p-6">
+        <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+          <div>
+            <h3 class="text-lg font-bold text-red-600 flex items-center gap-2">
+              <i class="fa-solid fa-user-xmark"></i> 미참여(미응답) 학생 명단
+            </h3>
+            <p class="text-xs text-slate-500">명렬표에는 있으나 만족도 조사에 응답하지 않은 학생 목록입니다.</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="copyMissingStudents()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg transition">
+              <i class="fa-regular fa-copy mr-1"></i> 명단 복사
+            </button>
+            <button onclick="refreshDashboard()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg transition">
+              <i class="fa-solid fa-rotate-right mr-1"></i> 새로고침
+            </button>
+          </div>
+        </div>
+        <div id="missingStudentsList" class="flex flex-wrap gap-2 max-h-40 overflow-y-auto p-2 bg-slate-50 rounded-xl border border-slate-200 text-sm">
+          <!-- JS로 미참여자 태그 생성 -->
+        </div>
+      </div>
+
+      <!-- 차트 영역: 막대 차트 & 원형(도넛) 점수 분포 차트 & 레이더 차트 -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- 1. 문항별 평균 점수 막대 차트 -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+          <div>
+            <h4 class="font-bold text-slate-800 text-sm mb-1 flex items-center gap-2">
+              <i class="fa-solid fa-chart-simple text-indigo-600"></i> 문항별 평균 점수
+            </h4>
+            <p class="text-[11px] text-slate-400 mb-3">5개 문항별 평균 평점 (5점 만점)</p>
+          </div>
+          <div class="h-60 flex items-center justify-center">
+            <canvas id="barChart"></canvas>
+          </div>
+        </div>
+
+        <!-- 2. 전체 점수 분포 원형(도넛) 차트 -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+          <div>
+            <h4 class="font-bold text-slate-800 text-sm mb-1 flex items-center gap-2">
+              <i class="fa-solid fa-chart-pie text-emerald-600"></i> 만족도 점수 분포 (원형)
+            </h4>
+            <p class="text-[11px] text-slate-400 mb-3">전체 문항 응답 점수(1~5점) 구성 비율</p>
+          </div>
+          <div class="h-60 flex items-center justify-center relative">
+            <canvas id="pieChart"></canvas>
+          </div>
+        </div>
+
+        <!-- 3. 역량/항목별 방사형 균형 분석 차트 -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+          <div>
+            <h4 class="font-bold text-slate-800 text-sm mb-1 flex items-center gap-2">
+              <i class="fa-solid fa-compass text-amber-500"></i> 영역별 밸런스 (레이더)
+            </h4>
+            <p class="text-[11px] text-slate-400 mb-3">5대 핵심 평가 영역 균형도</p>
+          </div>
+          <div class="h-60 flex items-center justify-center">
+            <canvas id="radarChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI 결과보고서 작성 세션 -->
+      <div class="bg-white rounded-2xl border border-indigo-200 shadow-sm p-6 md:p-8 space-y-6">
+        <div class="flex flex-wrap justify-between items-center gap-3 border-b border-slate-200 pb-4">
+          <div>
+            <span class="inline-block px-2.5 py-0.5 bg-indigo-50 text-indigo-600 rounded-full text-xs font-bold mb-1">Gemini AI 연동</span>
+            <h3 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+              <i class="fa-solid fa-robot text-indigo-600"></i> 진로체험 종합 결과보고서 자동 생성
+            </h3>
+            <p class="text-xs text-slate-500">수집된 통계 지표와 미참여율, 서술형 피드백을 기반으로 정밀 보고서를 작성합니다.</p>
+          </div>
+          <div class="flex gap-2">
+            <button id="btnGenerateReport" onclick="generateAiReport()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-xl shadow transition flex items-center gap-2">
+              <i class="fa-solid fa-wand-magic-sparkles"></i> AI 결과보고서 작성
+            </button>
+            <button onclick="printReport()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold rounded-xl shadow transition flex items-center gap-1.5">
+              <i class="fa-solid fa-print"></i> 인쇄 / PDF
+            </button>
+          </div>
+        </div>
+
+        <!-- 보고서 본문 출력 영역 -->
+        <div id="reportContainer" class="p-6 bg-slate-50 rounded-xl border border-slate-200 text-slate-800 space-y-4">
+          <div id="reportPlaceholder" class="text-center py-12 text-slate-400">
+            <i class="fa-solid fa-file-waveform text-4xl mb-3 text-slate-300"></i>
+            <p class="text-sm font-semibold">아직 생성된 보고서가 없습니다.</p>
+            <p class="text-xs mt-1">상단의 [AI 결과보고서 작성] 버튼을 누르면 Gemini API를 통해 전문적인 분석 보고서가 생성됩니다.</p>
+          </div>
+          <div id="reportContent" class="hidden prose max-w-none text-sm leading-relaxed">
+            <!-- AI 생성 보고서 삽입 -->
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 탭 4: 설정 및 학생 명렬표 관리 (교사용) -->
+    <!-- ========================================== -->
+    <section id="tab-manage" class="hidden space-y-6">
+      
+      <!-- API 키 설정 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+        <h3 class="text-lg font-bold text-slate-800 mb-2 flex items-center gap-2">
+          <i class="fa-solid fa-key text-amber-500"></i> Gemini API 키 설정
+        </h3>
+        <p class="text-xs text-slate-500 mb-4">결과보고서 작성을 위한 Google Gemini API Key를 입력해주세요. 브라우저 로컬 저장소에만 안전하게 보관됩니다.</p>
+        <div class="flex gap-2">
+          <input type="password" id="geminiApiKey" placeholder="AIzaSy..." class="flex-1 px-4 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm">
+          <button onclick="saveApiKey()" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-xl text-sm transition">
+            저장
+          </button>
+        </div>
+      </div>
+
+      <!-- 만족도 5개 문항 수정/편집 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+        <div class="flex justify-between items-center">
+          <div>
+            <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+              <i class="fa-solid fa-pen-to-square text-indigo-600"></i> 만족도 조사 문항 수정 (5개 문항)
+            </h3>
+            <p class="text-xs text-slate-500">학교 실정에 맞게 설문 문항 내용을 자유롭게 수정하세요.</p>
+          </div>
+          <button onclick="resetDefaultQuestions()" class="text-xs text-indigo-600 hover:underline">기본 문항으로 복원</button>
+        </div>
+        <div id="questionEditList" class="space-y-3">
+          <!-- JS로 질문 인풋 생성 -->
+        </div>
+        <button onclick="saveCustomQuestions()" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-sm transition">
+          문항 저장하기
+        </button>
+      </div>
+
+      <!-- 1. 사전 희망조사 항목 및 프로그램 관리 -->
+      <div class="bg-white rounded-2xl border border-indigo-200 p-6 shadow-sm space-y-4">
+        <div class="flex justify-between items-center">
+          <div>
+            <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+              <i class="fa-solid fa-list-check text-indigo-600"></i> 사전 희망조사 항목(프로그램) 관리
+            </h3>
+            <p class="text-xs text-slate-500">학생들이 사전 희망조사에서 선택할 프로그램 항목을 줄바꿈(엔터)으로 입력하세요. 학기/회차마다 자유롭게 변경할 수 있습니다.</p>
+          </div>
+          <button onclick="resetDefaultPrograms()" class="text-xs text-indigo-600 hover:underline">기본 항목으로 복원</button>
+        </div>
+        <textarea id="programListText" rows="5" placeholder="예시:&#10;인공지능(AI) 코딩 교실&#10;생명과학 바이오 실습&#10;웹툰 캐릭터 드로잉" class="w-full p-3 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"></textarea>
+        <button onclick="saveProgramList()" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-sm transition flex justify-center items-center gap-2">
+          <i class="fa-solid fa-floppy-disk"></i> 사전 희망조사 항목 저장 및 즉시 반영
+        </button>
+      </div>
+
+      <!-- 학생 명렬표 관리 및 업로드 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+        <div class="flex justify-between items-center">
+          <div>
+            <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+              <i class="fa-solid fa-users-viewfinder text-blue-600"></i> 학생 명렬표 등록
+            </h3>
+            <p class="text-xs text-slate-500">엑셀/한글 표에서 그대로 복사하여 붙여넣으세요. [학년,반,번호,성명] 또는 [학번, 이름] 형식을 모두 자동 인식합니다.</p>
+          </div>
+          <button onclick="loadSampleRoster()" class="text-xs text-blue-600 hover:underline">샘플 명렬표 불러오기 (5명)</button>
+        </div>
+
+        <textarea id="rosterInput" rows="6" placeholder="예시:&#10;10101, 김가상&#10;10102, 이예시&#10;10103, 박샘플" class="w-full p-3 rounded-xl border border-slate-300 text-sm font-mono focus:ring-2 focus:ring-blue-500 focus:outline-none"></textarea>
+        
+        <div class="flex gap-2">
+          <button onclick="saveRoster()" class="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-sm transition">
+            명렬표 저장 및 적용
+          </button>
+          <button onclick="clearAllData()" class="px-4 py-2.5 bg-red-50 hover:bg-red-100 text-red-600 font-bold rounded-xl text-sm transition border border-red-200">
+            데이터 전체 초기화
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- 인쇄 전용 영역 -->
+  <div id="printArea" class="hidden p-8 text-slate-900 bg-white">
+    <!-- 동적 렌더링 -->
+  </div>
+
+  <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-400 no-print">
+    진로체험 지원 시스템 · AI 자동 분석 및 명렬표 연동 리포트
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
